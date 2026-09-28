@@ -32,7 +32,6 @@ Repositorio curado para revision academica. El contenido se organiza mediante ci
 
 Las instrucciones de configuracion y ejecucion se encuentran en `REVIEW-GUIDE.md` y en los README de cada componente.
 
-## 📊 Gestión de Proyecto y Tablero Kanban
+## Gestión de Proyecto y Tablero Kanban
 El seguimiento incremental del proyecto, el estado de las tarjetas y la trazabilidad de los anexos (incluyendo la evolución de la heurística - Anexo K) se encuentran documentados en el siguiente archivo:
 - [Tablero Kanban y Matriz de Trazabilidad (Excel)](./docs/kanban/TenderApp_Kanban_Trazabilidad.xlsx)
-- 
