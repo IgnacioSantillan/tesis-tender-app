@@ -15,8 +15,7 @@ Repositorio curado para revision academica. El contenido se organiza mediante ci
 - `app/`: aplicacion Android.
 - `backend/`: API REST NestJS.
 - `supabase/`: migraciones y documentacion del esquema.
-- `docs/`: arquitectura, requisitos, decisiones y pruebas seleccionadas.
-- `docs/kanban/KANBAN-BOARD.md`: tablero Kanban de los cinco incrementos.
+- `docs/`: pruebas seleccionadas.
 - `docs/quality/QA-EXECUTION-PLAN.md`: checklist y pendientes de QA.
 - `evidence/`: capturas y resultados redactados.
 - `evidence/increment-log.md`: bitacora resumida por incremento.
