@@ -2,6 +2,9 @@ package com.tesis_pro.tenderapp.ui.screens
 
 import android.util.Log
 import androidx.lifecycle.ViewModel
+import com.tesis_pro.tenderapp.domain.model.AuthSession
+import com.tesis_pro.tenderapp.domain.repository.PasswordUpdateResult
+import com.tesis_pro.tenderapp.domain.repository.AuthErrorType
 import com.tesis_pro.tenderapp.data.auth.BuildConfigSessionTokenProvider
 import com.tesis_pro.tenderapp.data.auth.SupabaseAuthCallbackParser
 import com.tesis_pro.tenderapp.data.auth.SupabaseAuthRepository
@@ -24,6 +27,7 @@ import kotlinx.coroutines.launch
 data class AuthUiState(
     val email: String = "",
     val password: String = "",
+    val passwordConfirmation: String = "",
     val mode: AuthMode = AuthMode.SIGN_IN,
     val smokeTokenConfigured: Boolean = false,
     val isSubmitting: Boolean = false,
@@ -32,7 +36,9 @@ data class AuthUiState(
 ) {
     val canSubmit: Boolean
         get() = email.isNotBlank() &&
-            (mode == AuthMode.RECOVER_PASSWORD || password.isNotBlank()) &&
+            (if (mode == AuthMode.UPDATE_PASSWORD) {
+                password.length >= 6 && password == passwordConfirmation
+            } else mode == AuthMode.RECOVER_PASSWORD || password.isNotBlank()) &&
             !isSubmitting
 }
 
@@ -41,6 +47,11 @@ sealed interface AuthMessage {
     data object SessionRestored : AuthMessage
     data object CreateAccount : AuthMessage
     data object RecoveryPrompt : AuthMessage
+    data object NewPasswordPrompt : AuthMessage
+    data object PasswordUpdated : AuthMessage
+    data object RecoveryExpired : AuthMessage
+    data object PasswordRejected : AuthMessage
+    data object PasswordUpdateUnavailable : AuthMessage
     data object SessionReady : AuthMessage
     data object EmailVerificationPending : AuthMessage
     data object AccountCreated : AuthMessage
@@ -49,13 +60,17 @@ sealed interface AuthMessage {
     data object SignedOut : AuthMessage
     data object SmokeTokenConfigured : AuthMessage
     data object AuthServicePending : AuthMessage
-    data class ProviderError(val message: String) : AuthMessage
+    data class ProviderError(
+        val message: String,
+        val type: AuthErrorType = AuthErrorType.UNKNOWN,
+    ) : AuthMessage
 }
 
 enum class AuthMode {
     SIGN_IN,
     REGISTER,
     RECOVER_PASSWORD,
+    UPDATE_PASSWORD,
 }
 
 class AuthViewModel(
@@ -65,6 +80,8 @@ class AuthViewModel(
     private val postLoginPushRegistrar: PostLoginPushRegistrar = NoOpPostLoginPushRegistrar,
     private val coroutineScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
 ) : ViewModel() {
+    // Recovery credentials stay out of the regular session store.
+    private var recoverySession: AuthSession? = null
     private val storedSession = authSessionStore?.getSession()
     private val _uiState = MutableStateFlow(
         AuthUiState(
@@ -87,7 +104,12 @@ class AuthViewModel(
         _uiState.update { state -> state.copy(password = value) }
     }
 
+    fun onPasswordConfirmationChanged(value: String) {
+        _uiState.update { it.copy(passwordConfirmation = value) }
+    }
+
     fun onModeChanged(mode: AuthMode) {
+        if (recoverySession != null || mode == AuthMode.UPDATE_PASSWORD) return
         _uiState.update { state ->
             state.copy(
                 mode = mode,
@@ -104,6 +126,10 @@ class AuthViewModel(
     }
 
     fun submit() {
+        if (_uiState.value.mode == AuthMode.UPDATE_PASSWORD) {
+            submitNewPassword()
+            return
+        }
         val hasSmokeToken = sessionTokenProvider.getAccessToken() != null
         val currentState = _uiState.value
         if (!currentState.canSubmit) return
@@ -124,6 +150,7 @@ class AuthViewModel(
                 AuthMode.RECOVER_PASSWORD -> authRepository.requestPasswordRecovery(
                     email = currentState.email,
                 )
+                AuthMode.UPDATE_PASSWORD -> error("Recovery is handled separately")
             }
             logAuthResult(result)
             _uiState.update { state ->
@@ -138,6 +165,8 @@ class AuthViewModel(
                             isSubmitting = false,
                             smokeTokenConfigured = true,
                             signedInEmail = result.session.email,
+                            password = "",
+                            passwordConfirmation = "",
                             message = if (result.session.emailVerified) {
                                 AuthMessage.SessionReady
                             } else {
@@ -150,7 +179,7 @@ class AuthViewModel(
                         isSubmitting = false,
                         smokeTokenConfigured = hasSmokeToken,
                         signedInEmail = null,
-                        message = AuthMessage.ProviderError(result.message),
+                        message = AuthMessage.ProviderError(result.message, result.type),
                     )
 
                     is AuthResult.RegistrationPending -> state.copy(
@@ -179,19 +208,40 @@ class AuthViewModel(
     }
 
     fun signOut() {
+        recoverySession = null
         authSessionStore?.clearSession()
         val hasSmokeToken = sessionTokenProvider.getAccessToken() != null
         _uiState.update { state ->
             state.copy(
                 smokeTokenConfigured = hasSmokeToken,
                 signedInEmail = null,
+                mode = AuthMode.SIGN_IN,
+                password = "",
+                passwordConfirmation = "",
                 message = AuthMessage.SignedOut,
             )
         }
     }
 
     fun onAuthCallback(rawUri: String?) {
-        val callback = SupabaseAuthCallbackParser.parse(rawUri) ?: return
+        if (rawUri.isNullOrBlank()) return
+        val callback = SupabaseAuthCallbackParser.parse(rawUri)
+        if (callback == null) {
+            recoverySession = null
+            _uiState.value = AuthUiState(message = AuthMessage.RecoveryExpired)
+            return
+        }
+        if (callback.type.equals("recovery", ignoreCase = true)) {
+            recoverySession = callback.session
+            authSessionStore?.clearSession()
+            _uiState.value = AuthUiState(
+                email = callback.session.email,
+                mode = AuthMode.UPDATE_PASSWORD,
+                message = AuthMessage.NewPasswordPrompt,
+            )
+            return
+        }
+        recoverySession = null
         authSessionStore?.saveSession(callback.session)
         coroutineScope.launch {
             postLoginPushRegistrar.registerAfterLogin(callback.session)
@@ -201,8 +251,35 @@ class AuthViewModel(
                 smokeTokenConfigured = true,
                 signedInEmail = callback.session.email,
                 mode = AuthMode.SIGN_IN,
+                password = "",
+                passwordConfirmation = "",
                 message = AuthMessage.SessionReady,
             )
+        }
+    }
+
+    private fun submitNewPassword() {
+        val state = _uiState.value
+        if (!state.canSubmit) return
+        val session = recoverySession ?: return
+        _uiState.update { it.copy(isSubmitting = true) }
+        coroutineScope.launch {
+            val result = authRepository.updatePassword(session.accessToken, state.password)
+            if (result == PasswordUpdateResult.Updated || result == PasswordUpdateResult.SessionExpired) {
+                recoverySession = null
+                authSessionStore?.clearSession()
+                _uiState.value = AuthUiState(
+                    email = session.email,
+                    message = if (result == PasswordUpdateResult.Updated) AuthMessage.PasswordUpdated
+                        else AuthMessage.RecoveryExpired,
+                )
+            } else {
+                _uiState.update { it.copy(
+                    isSubmitting = false,
+                    message = if (result == PasswordUpdateResult.Rejected) AuthMessage.PasswordRejected
+                        else AuthMessage.PasswordUpdateUnavailable,
+                ) }
+            }
         }
     }
 
@@ -228,6 +305,6 @@ class AuthViewModel(
 
 private fun logAuthResult(result: AuthResult) {
     runCatching {
-        Log.d("AuthViewModel", "submit: $result")
+        Log.d("AuthViewModel", "submit: ${result.javaClass.simpleName}")
     }
 }

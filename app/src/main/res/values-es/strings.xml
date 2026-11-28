@@ -405,4 +405,24 @@
     <string name="history_weather_good">Buen sol y viento leve</string>
     <string name="history_weather_humid">Secado lento por humedad</string>
     <string name="history_weather_indoor">Recomendado tender en interior</string>
+
+    <string name="auth_new_password">Nueva contraseña</string>
+    <string name="auth_confirm_password">Repetí la nueva contraseña</string>
+    <string name="auth_new_password_title">Elegí una nueva contraseña</string>
+    <string name="auth_new_password_description">Ingresá y repetí tu nueva contraseña (al menos 6 caracteres). Después iniciá sesión con ella.</string>
+    <string name="auth_save_password">Guardar contraseña</string>
+    <string name="auth_cancel_recovery">Cancelar recuperación</string>
+    <string name="auth_msg_password_updated">Contraseña actualizada. Iniciá sesión con tu nueva contraseña.</string>
+    <string name="auth_msg_recovery_expired">El enlace venció o la sesión no es válida. Solicitá un enlace nuevo.</string>
+    <string name="auth_msg_password_rejected">No se pudo aceptar esa contraseña. Probá con otra más segura.</string>
+    <string name="auth_msg_password_unavailable">No se pudo guardar la contraseña. Revisá tu conexión e intentá de nuevo.</string>
+
+    <string name="auth_error_credentials">El correo o la contraseña no son correctos. Revisalos e intentá de nuevo.</string>
+    <string name="auth_error_registration">No se pudo crear la cuenta con esos datos. Revisá el correo y los requisitos de contraseña.</string>
+    <string name="auth_error_recovery_request">No se pudo solicitar la recuperación. Revisá el correo e intentá de nuevo.</string>
+    <string name="auth_error_email_unconfirmed">Primero confirmá tu correo desde el enlace que recibiste y después iniciá sesión.</string>
+    <string name="auth_error_rate_limit">Se hicieron demasiados intentos. Esperá unos minutos y probá de nuevo.</string>
+    <string name="auth_error_configuration">El acceso no está disponible por un problema de configuración. Intentá más tarde.</string>
+    <string name="auth_error_connection">No se pudo conectar con el servicio de acceso. Revisá tu conexión o intentá más tarde.</string>
+    <string name="auth_error_unknown">No se pudo completar la operación. Intentá de nuevo.</string>
 </resources>

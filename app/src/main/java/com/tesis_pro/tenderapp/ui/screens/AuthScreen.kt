@@ -1,6 +1,7 @@
 package com.tesis_pro.tenderapp.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,29 +24,17 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.tesis_pro.tenderapp.R
-import com.tesis_pro.tenderapp.data.auth.BuildConfigSessionTokenProvider
-import com.tesis_pro.tenderapp.data.auth.CompositeSessionTokenProvider
-import com.tesis_pro.tenderapp.data.auth.SecureAuthSessionStore
-import com.tesis_pro.tenderapp.data.notification.AndroidPostLoginPushRegistrar
-import com.tesis_pro.tenderapp.data.notification.FirebasePushTokenProvider
-import com.tesis_pro.tenderapp.data.notification.FirebasePushTokenStore
-import com.tesis_pro.tenderapp.data.notification.RetryingPostLoginPushRegistrar
-import com.tesis_pro.tenderapp.data.notification.SharedPreferencesNotificationPreferencesRepository
-import com.tesis_pro.tenderapp.data.notification.WorkManagerPushRegistrationRetryScheduler
 import com.tesis_pro.tenderapp.ui.components.MetricIcon
 import com.tesis_pro.tenderapp.ui.components.MetricKind
 import com.tesis_pro.tenderapp.ui.components.TonalPill
@@ -53,47 +42,18 @@ import com.tesis_pro.tenderapp.ui.theme.TenderTheme
 
 @Composable
 fun AuthScreen(
-    authCallbackUri: String? = null,
     onBack: () -> Unit,
     onContinue: () -> Unit,
+    viewModel: AuthViewModel = rememberAuthViewModel(),
 ) {
-    val context = LocalContext.current.applicationContext
-    val sessionStore = remember(context) {
-        SecureAuthSessionStore(context)
-    }
-    val notificationPreferencesRepository = remember(context) {
-        SharedPreferencesNotificationPreferencesRepository(context)
-    }
-    val viewModel = remember(sessionStore, notificationPreferencesRepository) {
-        AuthViewModel(
-            sessionTokenProvider = CompositeSessionTokenProvider(
-                sessionStore,
-                BuildConfigSessionTokenProvider(),
-            ),
-            authSessionStore = sessionStore,
-            postLoginPushRegistrar = RetryingPostLoginPushRegistrar(
-                delegate = AndroidPostLoginPushRegistrar(
-                    tokenProvider = FirebasePushTokenProvider(
-                        tokenStore = FirebasePushTokenStore(context),
-                    ),
-                    notificationOptInProvider = {
-                        notificationPreferencesRepository.currentPreferences().notificationsEnabled
-                    },
-                ),
-                retryScheduler = WorkManagerPushRegistrationRetryScheduler(context),
-            ),
-        )
-    }
     val state by viewModel.uiState.collectAsState()
-
-    LaunchedEffect(authCallbackUri) {
-        viewModel.onAuthCallback(authCallbackUri)
-    }
+    BackHandler(enabled = state.mode == AuthMode.UPDATE_PASSWORD) { viewModel.signOut() }
 
     AuthScreenContent(
         state = state,
         onEmailChanged = viewModel::onEmailChanged,
         onPasswordChanged = viewModel::onPasswordChanged,
+        onPasswordConfirmationChanged = viewModel::onPasswordConfirmationChanged,
         onModeChanged = viewModel::onModeChanged,
         onSubmit = viewModel::submit,
         onSignOut = viewModel::signOut,
@@ -112,6 +72,7 @@ fun AuthScreenContent(
     onSignOut: () -> Unit,
     onContinue: () -> Unit,
     onBack: () -> Unit,
+    onPasswordConfirmationChanged: (String) -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -138,6 +99,7 @@ fun AuthScreenContent(
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.auth_email)) },
                     singleLine = true,
+                    readOnly = state.mode == AuthMode.UPDATE_PASSWORD,
                     shape = RoundedCornerShape(14.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 )
@@ -146,16 +108,31 @@ fun AuthScreenContent(
                         value = state.password,
                         onValueChange = onPasswordChanged,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.auth_password)) },
+                        label = { Text(stringResource(if (state.mode == AuthMode.UPDATE_PASSWORD)
+                            R.string.auth_new_password else R.string.auth_password)) },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     )
                 }
-                Text(
+                if (state.mode == AuthMode.UPDATE_PASSWORD) {
+                    OutlinedTextField(
+                        value = state.passwordConfirmation,
+                        onValueChange = onPasswordConfirmationChanged,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.auth_confirm_password)) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        isError = state.passwordConfirmation.isNotEmpty() &&
+                            state.password != state.passwordConfirmation,
+                    )
+                }
+                if (state.message != AuthMessage.NewPasswordPrompt) Text(
                     text = state.signedInEmail?.let { stringResource(R.string.auth_signed_in_as, it) }
-                        ?: localizedAuthMessage(state.message),
+                        ?: localizedAuthMessage(state.message, state.mode),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -248,11 +225,13 @@ private fun AuthModeHeader(mode: AuthMode) {
         AuthMode.SIGN_IN -> stringResource(R.string.auth_sign_in_title)
         AuthMode.REGISTER -> stringResource(R.string.auth_register_title)
         AuthMode.RECOVER_PASSWORD -> stringResource(R.string.auth_recovery_title)
+        AuthMode.UPDATE_PASSWORD -> stringResource(R.string.auth_new_password_title)
     }
     val description = when (mode) {
         AuthMode.SIGN_IN -> stringResource(R.string.auth_sign_in_description)
         AuthMode.REGISTER -> stringResource(R.string.auth_register_description)
         AuthMode.RECOVER_PASSWORD -> stringResource(R.string.auth_recovery_description)
+        AuthMode.UPDATE_PASSWORD -> stringResource(R.string.auth_new_password_description)
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
@@ -277,6 +256,12 @@ private fun AuthSecondaryActions(
     onSignOut: () -> Unit,
     onModeChanged: (AuthMode) -> Unit,
 ) {
+    if (mode == AuthMode.UPDATE_PASSWORD) {
+        TextButton(onClick = onSignOut, enabled = !isSubmitting, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.auth_cancel_recovery))
+        }
+        return
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (hasSignedInUser) {
             OutlinedButton(
@@ -337,6 +322,8 @@ private fun authSubmitLabel(
         stringResource(R.string.auth_sign_in)
     } else if (mode == AuthMode.REGISTER) {
         stringResource(R.string.auth_register)
+    } else if (mode == AuthMode.UPDATE_PASSWORD) {
+        stringResource(R.string.auth_save_password)
     } else {
         stringResource(R.string.auth_send_link)
     }
@@ -360,7 +347,12 @@ private fun SessionStatusChip(configured: Boolean) {
 }
 
 @Composable
-private fun localizedAuthMessage(message: AuthMessage): String = when (message) {
+private fun localizedAuthMessage(message: AuthMessage, mode: AuthMode): String = when (message) {
+    AuthMessage.NewPasswordPrompt -> stringResource(R.string.auth_new_password_description)
+    AuthMessage.PasswordUpdated -> stringResource(R.string.auth_msg_password_updated)
+    AuthMessage.RecoveryExpired -> stringResource(R.string.auth_msg_recovery_expired)
+    AuthMessage.PasswordRejected -> stringResource(R.string.auth_msg_password_rejected)
+    AuthMessage.PasswordUpdateUnavailable -> stringResource(R.string.auth_msg_password_unavailable)
     AuthMessage.AccountCreated -> stringResource(R.string.auth_msg_account_created)
     is AuthMessage.AccountCreatedVerifyEmail -> stringResource(
         R.string.auth_msg_account_created_verify,
@@ -373,7 +365,7 @@ private fun localizedAuthMessage(message: AuthMessage): String = when (message) 
         R.string.auth_msg_recovery_sent,
         message.email,
     )
-    is AuthMessage.ProviderError -> message.message
+    is AuthMessage.ProviderError -> stringResource(authErrorMessageResource(message.type, mode))
     AuthMessage.RecoveryPrompt -> stringResource(R.string.auth_msg_recovery_prompt)
     AuthMessage.SessionReady -> stringResource(R.string.auth_msg_session_ready)
     AuthMessage.SessionRequired -> stringResource(R.string.auth_msg_session_required)

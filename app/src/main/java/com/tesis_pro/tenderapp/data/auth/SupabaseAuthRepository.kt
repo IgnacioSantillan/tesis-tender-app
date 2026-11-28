@@ -9,11 +9,34 @@ import com.tesis_pro.tenderapp.domain.repository.AuthRepository
 import com.tesis_pro.tenderapp.domain.repository.AuthResult
 import java.io.IOException
 import retrofit2.HttpException
+import com.tesis_pro.tenderapp.domain.repository.PasswordUpdateResult
+import com.tesis_pro.tenderapp.data.auth.dto.SupabasePasswordUpdateRequestDto
 
 class SupabaseAuthRepository(
     private val config: SupabaseAuthConfig = SupabaseAuthConfig.fromBuildConfig(),
     private val apiFactory: (SupabaseAuthConfig) -> SupabaseAuthApi = SupabaseAuthApiClient::create,
 ) : AuthRepository {
+    override suspend fun updatePassword(accessToken: String, password: String): PasswordUpdateResult {
+        if (!config.isConfigured) return PasswordUpdateResult.Unavailable
+        if (accessToken.isBlank()) return PasswordUpdateResult.SessionExpired
+        return try {
+            apiFactory(config).updatePassword(
+                apiKey = config.publishableKey,
+                authorization = "Bearer $accessToken",
+                request = SupabasePasswordUpdateRequestDto(password),
+            )
+            PasswordUpdateResult.Updated
+        } catch (exception: HttpException) {
+            when (exception.code()) {
+                401, 403 -> PasswordUpdateResult.SessionExpired
+                400, 422 -> PasswordUpdateResult.Rejected
+                else -> PasswordUpdateResult.Unavailable
+            }
+        } catch (exception: Exception) {
+            PasswordUpdateResult.Unavailable
+        }
+    }
+
     override suspend fun signIn(
         email: String,
         password: String,
@@ -53,11 +76,7 @@ class SupabaseAuthRepository(
             )
         } catch (exception: HttpException) {
             AuthResult.Error(
-                type = if (exception.code() == 400 || exception.code() == 401) {
-                    AuthErrorType.INVALID_CREDENTIALS
-                } else {
-                    AuthErrorType.SERVICE_UNAVAILABLE
-                },
+                type = authErrorType(exception),
                 message = "Unable to sign in with the provided credentials.",
             )
         } catch (exception: IOException) {
@@ -116,11 +135,7 @@ class SupabaseAuthRepository(
             }
         } catch (exception: HttpException) {
             AuthResult.Error(
-                type = if (exception.code() == 400 || exception.code() == 401 || exception.code() == 422) {
-                    AuthErrorType.INVALID_CREDENTIALS
-                } else {
-                    AuthErrorType.SERVICE_UNAVAILABLE
-                },
+                type = authErrorType(exception),
                 message = "Unable to register with the provided credentials.",
             )
         } catch (exception: IOException) {
@@ -157,11 +172,7 @@ class SupabaseAuthRepository(
             AuthResult.PasswordRecoverySent(email = normalizedEmail)
         } catch (exception: HttpException) {
             AuthResult.Error(
-                type = if (exception.code() == 400 || exception.code() == 401 || exception.code() == 422) {
-                    AuthErrorType.INVALID_CREDENTIALS
-                } else {
-                    AuthErrorType.SERVICE_UNAVAILABLE
-                },
+                type = authErrorType(exception),
                 message = "Unable to send the password recovery email.",
             )
         } catch (exception: IOException) {

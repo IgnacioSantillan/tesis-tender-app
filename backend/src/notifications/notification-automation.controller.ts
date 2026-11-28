@@ -1,5 +1,5 @@
 import { Body, Controller, Post, UseGuards } from '@nestjs/common';
-import { ApiBody, ApiOkResponse, ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import { QaKeyGuard } from '../qa/qa-key.guard';
 import { DispatchDueNotificationsRequestDto } from './dto/dispatch-due-notifications-request.dto';
 import { DispatchDueNotificationsResponseDto } from './dto/dispatch-due-notifications-response.dto';
@@ -15,7 +15,8 @@ export class NotificationAutomationController {
   @Post('dispatch-due')
   @ApiOperation({ summary: 'Dispatch due pending notification events for automation or Render Cron smoke' })
   @ApiBody({ type: DispatchDueNotificationsRequestDto, required: false })
-  @ApiOkResponse({ type: DispatchDueNotificationsResponseDto })
+  @ApiCreatedResponse({ type: DispatchDueNotificationsResponseDto })
+  @ApiConflictResponse({ description: 'A dispatch is already running in this backend process' })
   dispatchDueNotifications(
     @Body() body: DispatchDueNotificationsRequestDto = {},
   ): Promise<DispatchDueNotificationsResponseDto> {

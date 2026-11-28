@@ -1,0 +1,27 @@
+{
+  "version": "1.0.3",
+  "versionCode": 4,
+  "archivo": "TenderApp-1.0.3-recuperacion-debug.apk",
+  "tipo": "debug de evaluación académica",
+  "fecha_compilacion_y_pruebas": "2026-11-27",
+  "fecha_publicacion": "2026-11-28",
+  "sha256": "de5b8607c27cf76a0c871c8c761ea9b6bbf46d572f6df09e4aed77021dd3402f",
+  "bytes": 18590727,
+  "android_minimo_api": 24,
+  "pruebas_automatizadas": {
+    "total": 172,
+    "suites": 36,
+    "fallos": 0,
+    "errores": 0,
+    "con_interfaz": 4,
+    "entorno_interfaz": "Robolectric 4.18, Android API 28; Compose y Navigation reales, autenticación simulada y destinos auxiliares de prueba",
+    "limites": "No ejercitan correo real, Intent del teléfono ni todos los recorridos productivos."
+  },
+  "comprobacion_manual": {
+    "fuente": "Confirmación del tesista en la revisión",
+    "declaracion": "validado la navegacion y mensaje en español",
+    "limite": "No acredita todos los errores, idiomas ni dispositivos."
+  },
+  "alcance": "Sistema en línea. No demuestra precisión física del secado, estudio formal de usabilidad o continuidad desatendida de avisos.",
+  "descarga": "https://github.com/IgnacioSantillan/tesis-tender-app/releases/download/v1.0.3/TenderApp-1.0.3-recuperacion-debug.apk"
+}

@@ -190,6 +190,12 @@ private class FakeSupabaseAuthApi(
     private val signUpResult: SupabaseSessionResponseDto? = null,
     private val throwable: Throwable? = null,
 ) : SupabaseAuthApi {
+    override suspend fun updatePassword(
+        apiKey: String,
+        authorization: String,
+        request: com.tesis_pro.tenderapp.data.auth.dto.SupabasePasswordUpdateRequestDto,
+    ): SupabaseUserDto = error("Not used by these tests")
+
     var lastApiKey: String? = null
     var lastAuthorization: String? = null
     var lastGrantType: String? = null

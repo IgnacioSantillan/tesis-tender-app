@@ -38,6 +38,12 @@ import com.tesis_pro.tenderapp.data.settings.AppLanguagePreference
 import com.tesis_pro.tenderapp.data.settings.AppThemePreference
 import com.tesis_pro.tenderapp.navigation.TenderDestination
 import com.tesis_pro.tenderapp.ui.screens.AuthScreen
+import com.tesis_pro.tenderapp.ui.screens.AuthViewModel
+import com.tesis_pro.tenderapp.ui.screens.AuthCallbackEffect
+import com.tesis_pro.tenderapp.ui.screens.rememberAuthViewModel
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import com.tesis_pro.tenderapp.ui.screens.DashboardScreen
 import com.tesis_pro.tenderapp.ui.screens.HistoryScreen
 import com.tesis_pro.tenderapp.ui.screens.NewLoadScreen
@@ -48,6 +54,7 @@ private const val AuthRoute = "auth"
 @Composable
 fun TenderApp(
     authCallbackUri: String? = null,
+    onAuthCallbackConsumed: (String) -> Unit = {},
     notificationPermissionState: NotificationRuntimePermissionState =
         NotificationRuntimePermissionState.NOT_REQUIRED,
     onRequestNotificationPermission: () -> Unit = {},
@@ -59,6 +66,7 @@ fun TenderApp(
     onThemePreferenceChanged: (AppThemePreference) -> Unit = {},
 ) {
     val navController = rememberNavController()
+    val authViewModel = rememberAuthViewModel()
     val destinations = TenderDestination.entries
     val context = LocalContext.current.applicationContext
     val sessionStore = remember(context) { SecureAuthSessionStore(context) }
@@ -81,13 +89,19 @@ fun TenderApp(
             ),
         )
     }
-    val startDestination = remember(sessionStore, authCallbackUri) {
+    val startDestination = remember(sessionStore) {
         if (authCallbackUri != null || sessionStore.getSession() == null) {
             AuthRoute
         } else {
             TenderDestination.Dashboard.route
         }
     }
+    AuthCallbackEffect(
+        uri = authCallbackUri,
+        viewModel = authViewModel,
+        openAuth = { navController.navigate(AuthRoute) { launchSingleTop = true } },
+        consumed = onAuthCallbackConsumed,
+    )
     LaunchedEffect(sessionStore.getAccessToken()) {
         val result = startupPushRegistration.registerIfSessionExists()
         if (result != null) {
@@ -100,67 +114,40 @@ fun TenderApp(
         route != AuthRoute
     } ?: (startDestination != AuthRoute)
 
-    if (showNavigation) {
-        NavigationSuiteScaffold(
-            navigationSuiteItems = {
-                destinations.forEach { destination ->
-                    val selected = currentDestination?.hierarchy?.any {
-                        it.route == destination.route
-                    } == true
-
-                    item(
-                        icon = {
-                            Icon(
-                                painter = painterResource(destination.iconRes),
-                                contentDescription = stringResource(destination.labelRes)
-                            )
-                        },
-                        label = { Text(stringResource(destination.labelRes)) },
-                        selected = selected,
-                        onClick = {
-                            navController.navigate(destination.route) {
-                                popUpTo(TenderDestination.Dashboard.route) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = destination != TenderDestination.Dashboard
-                            }
+    val adaptiveInfo = currentWindowAdaptiveInfo()
+    NavigationSuiteScaffold(
+        layoutType = if (showNavigation) {
+            NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(adaptiveInfo)
+        } else NavigationSuiteType.None,
+        navigationSuiteItems = {
+            destinations.forEach { destination ->
+                val selected = currentDestination?.hierarchy?.any { it.route == destination.route } == true
+                item(
+                    icon = { Icon(painterResource(destination.iconRes), stringResource(destination.labelRes)) },
+                    label = { Text(stringResource(destination.labelRes)) },
+                    selected = selected,
+                    onClick = {
+                        navController.navigate(destination.route) {
+                            popUpTo(TenderDestination.Dashboard.route) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = destination != TenderDestination.Dashboard
                         }
-                    )
-                }
-            }
-        ) {
-            TenderNavHost(
-                navController = navController,
-                startDestination = startDestination,
-                authCallbackUri = authCallbackUri,
-                notificationPermissionState = notificationPermissionState,
-                onRequestNotificationPermission = onRequestNotificationPermission,
-                onUseCurrentLocation = onUseCurrentLocation,
-                appearancePreferences = appearancePreferences,
-                onLanguagePreferenceChanged = onLanguagePreferenceChanged,
-                onThemePreferenceChanged = onThemePreferenceChanged,
-            )
-        }
-    } else {
-        Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-            NavHost(
-                navController = navController,
-                startDestination = startDestination,
-                modifier = Modifier.padding(innerPadding)
-            ) {
-                tenderGraph(
-                    navController = navController,
-                    authCallbackUri = authCallbackUri,
-                    notificationPermissionState = notificationPermissionState,
-                    onRequestNotificationPermission = onRequestNotificationPermission,
-                    onUseCurrentLocation = onUseCurrentLocation,
-                    appearancePreferences = appearancePreferences,
-                    onLanguagePreferenceChanged = onLanguagePreferenceChanged,
-                    onThemePreferenceChanged = onThemePreferenceChanged,
+                    },
                 )
             }
-        }
+        },
+    ) {
+        TenderNavHost(
+            navController = navController,
+            startDestination = startDestination,
+            authViewModel = authViewModel,
+            notificationPermissionState = notificationPermissionState,
+            onRequestNotificationPermission = onRequestNotificationPermission,
+            onUseCurrentLocation = onUseCurrentLocation,
+            appearancePreferences = appearancePreferences,
+            onLanguagePreferenceChanged = onLanguagePreferenceChanged,
+            onThemePreferenceChanged = onThemePreferenceChanged,
+        )
     }
 }
 
@@ -176,7 +163,7 @@ private fun PushRegistrationResult.toLogLabel(): String {
 private fun TenderNavHost(
     navController: NavHostController,
     startDestination: String,
-    authCallbackUri: String?,
+    authViewModel: AuthViewModel,
     notificationPermissionState: NotificationRuntimePermissionState,
     onRequestNotificationPermission: () -> Unit,
     onUseCurrentLocation: ((DeviceLocationResult) -> Unit) -> Unit,
@@ -192,7 +179,7 @@ private fun TenderNavHost(
         ) {
             tenderGraph(
                 navController = navController,
-                authCallbackUri = authCallbackUri,
+                authViewModel = authViewModel,
                 notificationPermissionState = notificationPermissionState,
                 onRequestNotificationPermission = onRequestNotificationPermission,
                 onUseCurrentLocation = onUseCurrentLocation,
@@ -206,7 +193,7 @@ private fun TenderNavHost(
 
 private fun NavGraphBuilder.tenderGraph(
     navController: NavHostController,
-    authCallbackUri: String? = null,
+    authViewModel: AuthViewModel,
     notificationPermissionState: NotificationRuntimePermissionState =
         NotificationRuntimePermissionState.NOT_REQUIRED,
     onRequestNotificationPermission: () -> Unit = {},
@@ -254,7 +241,7 @@ private fun NavGraphBuilder.tenderGraph(
     }
     composable(AuthRoute) {
         AuthScreen(
-            authCallbackUri = authCallbackUri,
+            viewModel = authViewModel,
             onBack = { navController.popBackStack() },
             onContinue = {
                 navController.navigate(TenderDestination.Dashboard.route) {

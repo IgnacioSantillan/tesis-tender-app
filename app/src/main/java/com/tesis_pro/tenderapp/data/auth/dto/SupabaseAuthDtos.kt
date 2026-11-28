@@ -2,6 +2,8 @@ package com.tesis_pro.tenderapp.data.auth.dto
 
 import com.google.gson.annotations.SerializedName
 
+data class SupabasePasswordUpdateRequestDto(val password: String)
+
 data class SupabasePasswordSignInRequestDto(
     val email: String,
     val password: String,

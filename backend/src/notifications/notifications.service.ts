@@ -1,4 +1,4 @@
-import { Injectable, InternalServerErrorException, Logger, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, InternalServerErrorException, Logger, NotFoundException } from '@nestjs/common';
 import { AuthenticatedUser } from '../auth/authenticated-user';
 import { DeviceRegistrationResponseDto } from './dto/device-registration-response.dto';
 import { DispatchDueNotificationsRequestDto } from './dto/dispatch-due-notifications-request.dto';
@@ -18,6 +18,9 @@ import { validateDeviceRegistrationInput } from './notifications.validation';
 @Injectable()
 export class NotificationsService {
   private readonly logger = new Logger(NotificationsService.name);
+  // Prevent overlapping scheduler requests in this process from sending the same
+  // pending batch twice. Multiple replicas still require a database-level claim.
+  private dispatchInProgress = false;
 
   constructor(
     private readonly dataSource: NotificationsSupabaseDataSource,
@@ -154,6 +157,20 @@ export class NotificationsService {
 
   async dispatchDueNotifications(
     body: DispatchDueNotificationsRequestDto = {},
+  ): Promise<DispatchDueNotificationsResponseDto> {
+    if (this.dispatchInProgress) {
+      throw new ConflictException('Notification dispatch already in progress');
+    }
+    this.dispatchInProgress = true;
+    try {
+      return await this.dispatchDueBatch(body);
+    } finally {
+      this.dispatchInProgress = false;
+    }
+  }
+
+  private async dispatchDueBatch(
+    body: DispatchDueNotificationsRequestDto,
   ): Promise<DispatchDueNotificationsResponseDto> {
     const limit = normalizeDispatchLimit(body.limit);
     const { data, error } = await this.dataSource.listDuePendingEvents(new Date().toISOString(), limit);

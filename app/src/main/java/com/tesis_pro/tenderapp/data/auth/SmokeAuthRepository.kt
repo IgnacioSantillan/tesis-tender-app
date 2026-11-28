@@ -9,6 +9,9 @@ import com.tesis_pro.tenderapp.domain.repository.SessionTokenProvider
 class SmokeAuthRepository(
     private val sessionTokenProvider: SessionTokenProvider = BuildConfigSessionTokenProvider(),
 ) : AuthRepository {
+    override suspend fun updatePassword(accessToken: String, password: String) =
+        com.tesis_pro.tenderapp.domain.repository.PasswordUpdateResult.Unavailable
+
     override suspend fun signIn(
         email: String,
         password: String,

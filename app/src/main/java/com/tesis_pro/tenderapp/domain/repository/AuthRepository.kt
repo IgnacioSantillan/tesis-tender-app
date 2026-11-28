@@ -3,6 +3,7 @@ package com.tesis_pro.tenderapp.domain.repository
 import com.tesis_pro.tenderapp.domain.model.AuthSession
 
 interface AuthRepository {
+    suspend fun updatePassword(accessToken: String, password: String): PasswordUpdateResult
     suspend fun signIn(
         email: String,
         password: String,
@@ -16,6 +17,13 @@ interface AuthRepository {
     suspend fun requestPasswordRecovery(
         email: String,
     ): AuthResult
+}
+
+sealed interface PasswordUpdateResult {
+    data object Updated : PasswordUpdateResult
+    data object SessionExpired : PasswordUpdateResult
+    data object Rejected : PasswordUpdateResult
+    data object Unavailable : PasswordUpdateResult
 }
 
 sealed interface AuthResult {
@@ -41,6 +49,8 @@ sealed interface AuthResult {
 enum class AuthErrorType {
     CONFIGURATION,
     INVALID_CREDENTIALS,
+    EMAIL_NOT_CONFIRMED,
+    RATE_LIMITED,
     SERVICE_UNAVAILABLE,
     UNKNOWN,
 }

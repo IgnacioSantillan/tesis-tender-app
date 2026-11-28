@@ -1,36 +1,27 @@
-# tesis-tender-app
+# TenderApp
 
-Repositorio curado para compartir con la direccion y el tribunal la implementacion y la evidencia tecnica de TenderApp.
+Aplicación Android para organizar el lavado y orientar el secado de ropa según el pronóstico, la ubicación y las características de cada carga. Este repositorio acompaña el proyecto de grado y contiene el código y sus respaldos técnicos.
 
-## Proposito
+## Descargar la aplicación
 
-Este repositorio complementa la tesis. El objeto academico es TenderApp: una aplicacion movil para recomendar el secado de ropa a partir de condiciones meteorologicas. La documentacion de ingenieria, las bitacoras y las pruebas se incluyen como evidencia de trazabilidad, no como contribucion academica independiente.
+- [APK de evaluación 1.0.3 (4)](https://github.com/IgnacioSantillan/tesis-tender-app/releases/download/v1.0.3/TenderApp-1.0.3-recuperacion-debug.apk)
+- [Versión, cambios y condiciones de uso](https://github.com/IgnacioSantillan/tesis-tender-app/releases/tag/v1.0.3)
 
-## Estado
+Es una compilación debug para evaluación académica. Requiere Android 7.0 o posterior y conexión a Internet. Para instalarla, Android puede solicitar permiso para instalar aplicaciones desde el navegador o gestor de archivos utilizado.
 
-Repositorio curado para revision academica. El contenido se organiza mediante cinco incrementos Kanban y un paquete QA, sin secretos, datos personales ni artefactos de compilacion.
+## Contenido
 
-## Estructura prevista
+- `app/`: cliente Android en Kotlin y Compose.
+- `backend/`: API REST en NestJS.
+- `supabase/migrations/`: esquema y migraciones.
+- `docs/`: documentación técnica seleccionada.
+- `evidence/`: capturas y registros de comprobaciones.
+- [Guía de revisión](REVIEW-GUIDE.md): configuración, pruebas y límites.
 
-- `app/`: aplicacion Android.
-- `backend/`: API REST NestJS.
-- `supabase/`: migraciones y documentacion del esquema.
-- `docs/`: pruebas seleccionadas.
-- `docs/quality/QA-EXECUTION-PLAN.md`: checklist y pendientes de QA.
-- `evidence/`: capturas y resultados redactados.
-- `evidence/increment-log.md`: bitacora resumida por incremento.
+La descripción de los cinco incrementos, las historias de usuario y el tablero Kanban se encuentra en el cuerpo de la tesis. Se retiraron las referencias al antiguo Anexo K y a la planilla que ya no forma parte de este repositorio.
 
-## Reglas de revision
+## Alcance
 
-- No se incluyen tokens, claves, correos completos, coordenadas precisas ni archivos `.env`.
-- No se incluyen carpetas `build/`, `node_modules/` ni logs locales.
-- La evidencia debe indicar si fue automatizada, manual, visual o pendiente.
-- Las afirmaciones de la tesis deben contrastarse con el codigo y la evidencia disponible.
+El sistema funciona en línea. La recomendación y los consumos son orientativos. Los avisos se despachan desde el backend y requieren permisos, sesión y registro de dispositivo vigentes; no se ofrece funcionamiento sin conexión ni recordatorios locales. Las pruebas funcionales no acreditan precisión física del secado ni un estudio formal de usabilidad.
 
-## Ejecucion
-
-Las instrucciones de configuracion y ejecucion se encuentran en `REVIEW-GUIDE.md` y en los README de cada componente.
-
-## Gestión de Proyecto y Tablero Kanban
-El seguimiento incremental del proyecto, el estado de las tarjetas y la trazabilidad de los anexos (incluyendo la evolución de la heurística - Anexo K) se encuentran documentados en el siguiente archivo:
-- [Tablero Kanban y Matriz de Trazabilidad (Excel)](./docs/kanban/TenderApp_Kanban_Trazabilidad.xlsx)
+No se publican credenciales de administración, archivos de configuración privados ni datos de cuentas de prueba.

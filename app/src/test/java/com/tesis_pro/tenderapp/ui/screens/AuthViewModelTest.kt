@@ -135,6 +135,7 @@ class AuthViewModelTest {
         assertEquals(
             AuthMessage.ProviderError(
                 "Authentication service is pending; configure a smoke token to validate backend access.",
+                AuthErrorType.SERVICE_UNAVAILABLE,
             ),
             state.message,
         )
@@ -250,6 +251,9 @@ private class FakeAuthRepository(
     private val signUpResult: AuthResult = result,
     private val recoveryResult: AuthResult = result,
 ) : AuthRepository {
+    override suspend fun updatePassword(accessToken: String, password: String) =
+        com.tesis_pro.tenderapp.domain.repository.PasswordUpdateResult.Unavailable
+
     override suspend fun signIn(
         email: String,
         password: String,

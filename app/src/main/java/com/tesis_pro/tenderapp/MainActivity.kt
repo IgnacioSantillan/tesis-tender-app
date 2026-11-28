@@ -16,6 +16,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import com.tesis_pro.tenderapp.data.auth.AuthCallbackInbox
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,7 +35,7 @@ import com.tesis_pro.tenderapp.ui.theme.TenderAppTheme
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
-    private var authCallbackUri by mutableStateOf<String?>(null)
+    private val authCallbacks = AuthCallbackInbox()
     private var notificationPermissionState by mutableStateOf(
         NotificationRuntimePermissionState.NOT_REQUIRED,
     )
@@ -61,10 +63,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        authCallbackUri = intent?.dataString
+        authCallbacks.receive(intent?.dataString)
+        intent?.data = null
         refreshNotificationPermissionState()
         enableEdgeToEdge()
         setContent {
+            val authCallbackUri by authCallbacks.pending.collectAsState()
             val appearanceStore = remember { AppAppearancePreferencesStore(this) }
             var appearancePreferences by remember {
                 mutableStateOf(appearanceStore.getPreferences())
@@ -75,6 +79,7 @@ class MainActivity : ComponentActivity() {
                 TenderAppTheme(darkTheme = darkTheme) {
                     TenderApp(
                         authCallbackUri = authCallbackUri,
+                        onAuthCallbackConsumed = authCallbacks::consume,
                         notificationPermissionState = notificationPermissionState,
                         onRequestNotificationPermission = ::requestNotificationPermission,
                         onUseCurrentLocation = ::requestCurrentLocation,
@@ -99,7 +104,8 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        authCallbackUri = intent.dataString
+        authCallbacks.receive(intent.dataString)
+        intent.data = null
     }
 
     private fun requestNotificationPermission() {
