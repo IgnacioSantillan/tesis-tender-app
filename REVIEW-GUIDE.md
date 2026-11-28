@@ -22,6 +22,6 @@ La identificación del instalador y el resumen de sus pruebas están en [el regi
 
 La navegación de recuperación y el mensaje en español fueron confirmados manualmente por el tesista. También se informó el recorrido del MVP y uso exploratorio por dos familiares. No equivalen a una evaluación formal de usabilidad ni a mediciones físicas del secado.
 
-Los archivos de `evidence/qa-runs/` y `evidence/smoke-tests/` son registros históricos. Se conserva su fecha y resultado original, incluso cuando hubo correcciones posteriores. Las capturas de `evidence/screenshots/` muestran el resultado visual de sus versiones.
+Los archivos de `evidence/smoke-tests/` son registros históricos. Se conserva su fecha y resultado original, incluso cuando hubo correcciones posteriores. Las capturas de `evidence/screenshots/` muestran el resultado visual de sus versiones.
 
 El código publicado incorpora las correcciones de recuperación, mensajes de acceso y exclusión de despachos simultáneos dentro de un proceso del backend. Esta última protección no demuestra coordinación entre réplicas ni confirma su despliegue en el servidor.
