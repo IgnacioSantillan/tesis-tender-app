@@ -20,16 +20,6 @@ El desarrollo se organizo como un flujo Kanban de trabajo limitado y visible:
 
 Cada incremento contiene actividades de especificacion, diseno, implementacion, verificacion y registro de evidencia. Los incrementos son entregas acumulativas orientadas a valor, gestionadas mediante el flujo Kanban descrito en este documento.
 
-## Cinco incrementos de valor
-
-| Incremento | Objetivo de valor | Resultado principal | Evidencia disponible |
-|---|---|---|---|
-| Incremento 1. Preparacion tecnica y tecnologica | Establecer una base integrada y verificable para construir el producto. | Arquitectura, dominio inicial, proyecto Android, backend, persistencia inicial y criterios de calidad. | Codigo base, arquitectura, modelo de dominio, configuracion de build y reglas de calidad. |
-| Incremento 2. Acceso y configuracion del entorno domestico | Permitir que una persona acceda y configure el contexto donde utilizara TenderApp. | Registro, inicio de sesion, recuperacion, sesion, hogar, ubicaciones de secado y lavarropas. | Implementacion Android/backend, contratos de autenticacion, configuracion de ubicacion y pruebas de sesion. |
-| Incremento 3. Gestion de cargas y recomendacion meteorologica | Transformar datos de carga y clima en una orientacion accionable. | Cargas, historial, clima, prediccion heuristica, ventanas horarias, consumo aproximado y planificacion por hora objetivo. | Calculadoras, pruebas deterministas, endpoints, migraciones y pantallas de Dashboard y Nueva carga. |
-| Incremento 4. Seguimiento y automatizacion | Acompanar el ciclo de la carga y avisar cuando corresponde actuar. | Estados, progreso, historial operativo, FCM, permisos, eventos auditados, scheduler y localizacion. | Pruebas de notificaciones, eventos de auditoria, smoke tests y capturas v7. |
-| Incremento 5. Integracion, validacion y cierre | Verificar el MVP completo y preparar evidencia defendible. | Regresion, escenarios controlados, correcciones, evidencia consolidada y guia de revision. | QA final, pruebas Android/backend, capturas v7/v8, smoke tests y este repositorio curado. |
-
 ## Evidencia por etapa del trabajo
 
 | Etapa Kanban | Pregunta de control | Evidencia |
