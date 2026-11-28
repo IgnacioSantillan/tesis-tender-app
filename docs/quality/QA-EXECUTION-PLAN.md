@@ -1,6 +1,6 @@
 # Plan de QA y cierre del MVP
 
-Estado: paquete de QA listo para ejecucion y revision.
+Estado: revisión del MVP. La versión de evaluación publicada es [1.0.3 (4)](https://github.com/IgnacioSantillan/tesis-tender-app/releases/tag/v1.0.3); su identificación se conserva en `evidence/releases/1.0.3.json` desde la raíz del repositorio.
 
 ## Proposito
 
@@ -51,7 +51,7 @@ Este documento convierte los criterios de aceptacion en un plan practico de veri
 - [x] El registro FCM y el opt-in estan representados.
 - [x] Las notificaciones inmediatas tienen evidencia.
 - [x] Los eventos de notificacion se auditan.
-- [ ] Falta observar un evento vencido procesado por el scheduler.
+- [x] Se comprobó recepción de avisos diferidos en Android mediante registros y observación manual. El despacho periódico se realiza desde el backend con un servicio externo; la continuidad desatendida y la renovación automática siguen fuera de lo comprobado.
 
 ### Incremento 5. Integracion, validacion y cierre
 
@@ -76,7 +76,7 @@ El MVP puede presentarse como revisable cuando:
 
 ## Resultado actual
 
-El paquete QA esta preparado para la defensa del MVP. Permanecen como pendientes de cierre operativo la observacion diferida del scheduler, la revisión negativa de RLS, la revisión de persistencia de sesion y la validacion final del guion de demostracion.
+El MVP cuenta con comprobaciones automatizadas y recorridos manuales en teléfono. Para el APK 1.0.3 se registraron 172 pruebas Android en 36 suites, incluidas cuatro de interfaz con autenticación simulada. El tesista confirmó la navegación de recuperación y el mensaje en español; también informó el recorrido integrado y el uso por dos familiares. No se vuelven a presentar los avisos diferidos como una capacidad sin observar. Permanecen separados la auditoría de RLS desplegada, la renovación automática, la operación desatendida, el ensayo de defensa y la medición de precisión física del secado. Esta actualización documental no ejecutó pruebas nuevas.
 
 ## Evidencia
 
